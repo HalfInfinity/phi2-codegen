@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+runs/
+wandb/
+*.safetensors
+# keep results/*.json (small, they back the resume numbers); samples are large
+results/*_samples.jsonl
+phi2-finetuning-interview-prep.md
