@@ -8,3 +8,4 @@ wandb/
 # keep results/*.json (small, they back the resume numbers); samples are large
 results/*_samples.jsonl
 phi2-finetuning-interview-prep.md
+.venv/

@@ -11,7 +11,7 @@ wandb
 # RAG stage
 chromadb==1.1.0
 sentence-transformers==5.1.1
-tree-sitter==0.25.1
+tree-sitter==0.23.2  # what tree-sitter-language-pack 0.9.1 requires
 tree-sitter-language-pack==0.9.1
 # tests
 pytest

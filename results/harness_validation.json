@@ -1,57 +1,15 @@
 {
-  "humanevalx/js": {
-    "problems": 164,
-    "canonical_raw_pass": 163,
-    "canonical_truncated_pass": 163,
-    "empty_body_pass (want 0)": 0,
-    "empty_body_status": {
-      "failed": 164
-    }
-  },
-  "mbpp/js": {
-    "problems": 397,
-    "test_prefix": {
-      "no_close": 397
-    },
-    "stop_tokens_example": [
-      "\nfunction ",
-      "\n/*",
-      "\n//",
-      "\nconsole.log"
-    ],
-    "stub_pass (want ~0)": 0,
-    "stub_status": {
-      "failed": 394,
-      "compile_error": 3
-    },
-    "sample_stub_stderr": " [5, 2], [6, 3]]),{[1, 3]: 2, [2, 5]: 2, [3, 6]: 1});\n                                                                          ^\n\nSyntaxError: Unexpected token ','\n    at wrapSafe (node:internal/modules/cjs/loader:1486:18)\n    at checkSyntax (node:internal/main/check_syntax:78:3)\n\nNode.js v22.14.0\n"
-  },
   "humanevalx/cpp": {
     "problems": 164,
     "canonical_raw_pass": 161,
     "canonical_truncated_pass": 161,
     "empty_body_pass (want 0)": 1,
     "empty_body_status": {
-      "failed": 160,
+      "timeout": 2,
+      "failed": 158,
       "compile_error": 3,
       "passed": 1
     }
-  },
-  "mbpp/cpp": {
-    "problems": 397,
-    "test_prefix": {
-      "starts_with_close": 397
-    },
-    "stop_tokens_example": [
-      "\n}"
-    ],
-    "stub_pass (want ~0)": 0,
-    "stub_status": {
-      "failed": 348,
-      "compile_error": 46,
-      "timeout": 3
-    },
-    "sample_stub_stderr": "or: union member 'Union_long_std_vector_long_::f1' with non-trivial 'std::vector<_Tp, _Alloc>::vector(const std::vector<_Tp, _Alloc>&) [with _Tp = long int; _Alloc = std::allocator<long int>]'\n     std::vector<long> f1;    Union_long_std_vector_long_(long _f0) : f0(_f0) {}\n                       ^~\n"
   },
   "humanevalx/java": {
     "problems": 164,
@@ -62,19 +20,22 @@
       "compile_error": 164
     }
   },
-  "mbpp/java": {
-    "problems": 336,
-    "test_prefix": {
-      "starts_with_close": 336
-    },
-    "stop_tokens_example": [
-      "\n    }\n"
-    ],
-    "stub_pass (want ~0)": 0,
-    "stub_status": {
-      "compile_error": 234,
-      "failed": 102
-    },
-    "sample_stub_stderr": "Problem.java:10: error: incompatible types: <null> cannot be converted to boolean\n        return null;\n               ^\n1 error\n"
+  "humanevalx/js": {
+    "problems": 164,
+    "canonical_raw_pass": 163,
+    "canonical_truncated_pass": 163,
+    "empty_body_pass (want 0)": 0,
+    "empty_body_status": {
+      "failed": 164
+    }
+  },
+  "humanevalx/python": {
+    "problems": 164,
+    "canonical_raw_pass": 164,
+    "canonical_truncated_pass": 164,
+    "empty_body_pass (want 0)": 0,
+    "empty_body_status": {
+      "failed": 164
+    }
   }
 }

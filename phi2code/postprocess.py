@@ -83,3 +83,23 @@ def truncate_balanced(prompt: str, generation: str, lang: str, stop_depth: int =
 
 def truncate_multipl_e(generation: str, stop_tokens: list[str]) -> str:
     return cut_at_stops(generation, list(stop_tokens) + GLOBAL_STOPS)
+
+
+# Python has no braces: use the Codex/HumanEval stop sequences (a new top-level statement).
+PY_STOPS = ["\ndef ", "\nclass ", "\nif ", "\nprint(", "\n#", "\nassert ", "\n@"]
+
+
+def truncate(prompt: str, generation: str, lang: str) -> str:
+    """HumanEval-X truncation for any supported language."""
+    if lang == "python":
+        return cut_at_stops(generation, PY_STOPS + GLOBAL_STOPS).rstrip() + "\n"
+    return truncate_balanced(prompt, generation, lang)
+
+
+def finished(text: str, lang: str, prompt_depth: int) -> bool:
+    """Early-stopping test during generation (same rule as `truncate`)."""
+    if any(s in text for s in GLOBAL_STOPS):
+        return True
+    if lang == "python":
+        return any(s in text for s in PY_STOPS)
+    return _scan(text, lang, depth=prompt_depth, stop_at_zero=True)[0] <= 0

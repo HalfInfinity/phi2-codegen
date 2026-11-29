@@ -14,6 +14,7 @@ _FN = {
     "cpp": re.compile(r"^[\w:<>,\s\*&]+?\b(\w+)\s*\(", re.M),
     "java": re.compile(r"public\s+[\w<>\[\],\s]+?\b(\w+)\s*\(", re.M),
     "js": re.compile(r"const\s+(\w+)\s*=", re.M),
+    "python": re.compile(r"^def\s+(\w+)\s*\(", re.M),
 }
 
 
@@ -53,7 +54,7 @@ class Decontaminator:
         return None
 
     @classmethod
-    def from_humanevalx(cls, langs=("cpp", "java", "js")) -> "Decontaminator":
+    def from_humanevalx(cls, langs=("cpp", "java", "js", "python")) -> "Decontaminator":
         from phi2code.benchmarks import humanevalx
 
         rows = [{**r, "lang": lang} for lang in langs for r in humanevalx(lang)]

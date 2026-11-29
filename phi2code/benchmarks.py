@@ -8,7 +8,7 @@ from __future__ import annotations
 import gzip
 import json
 
-HEX_FILES = {lang: f"data/{lang}/data/humaneval.jsonl" for lang in ("cpp", "java", "js")}
+HEX_FILES = {lang: f"data/{lang}/data/humaneval.jsonl" for lang in ("cpp", "java", "js", "python")}
 
 
 def humanevalx(lang: str) -> list[dict]:

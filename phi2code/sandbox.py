@@ -93,6 +93,15 @@ def execute(program: str, lang: str) -> Result:
             if c.returncode != 0:
                 return Result(COMPILE_ERROR, c.stderr[-4000:])
             r = _run(["node", src], tmp, RUN_TIMEOUT, True)
+        elif lang == "python":
+            src = os.path.join(tmp, "main.py")
+            open(src, "w", encoding="utf-8").write(program)
+            c = _run([sys.executable, "-I", "-m", "py_compile", src], tmp, COMPILE_TIMEOUT, False)
+            if c is None:
+                return Result(TIMEOUT, "check timeout")
+            if c.returncode != 0:
+                return Result(COMPILE_ERROR, c.stderr[-4000:])
+            r = _run([sys.executable, "-I", src], tmp, RUN_TIMEOUT, True)
         else:
             raise ValueError(lang)
 

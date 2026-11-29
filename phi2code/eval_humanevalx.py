@@ -1,4 +1,6 @@
-"""Evaluate pass@k on HumanEval-X (C++/Java/JS, all 164 problems each).
+"""Evaluate pass@k on HumanEval-X (C++/Java/JS) and HumanEval (Python), 164 problems each.
+
+Python is not trained on; it checks the tuned models did not lose Python ability.
 
 Template: CodeGeeX HumanEval-X harness (program assembly) + OpenAI pass@k estimator.
 Project parts: shared Instruct/Output prompt for all models, brace-aware truncation,
@@ -17,7 +19,7 @@ from collections import Counter
 
 from phi2code import postprocess as pp
 from phi2code.benchmarks import humanevalx
-from phi2code.common import BASE_MODEL, LANGS, completion_prompt
+from phi2code.common import BASE_MODEL, EVAL_LANGS, completion_prompt
 from phi2code.passk import mean_pass_at_k
 from phi2code.programs import humanevalx_program
 from phi2code.sandbox import execute_many
@@ -28,7 +30,7 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--model", default=BASE_MODEL)
     ap.add_argument("--adapter", default=None)
-    ap.add_argument("--langs", nargs="+", default=list(LANGS))
+    ap.add_argument("--langs", nargs="+", default=list(EVAL_LANGS))
     ap.add_argument("--n", type=int, default=1, help="samples per problem (1 = greedy)")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-new-tokens", type=int, default=512)
@@ -50,12 +52,10 @@ def main():
     for lang in args.langs:
         rows = humanevalx(lang)[: args.limit]
         prompts = [completion_prompt(r["prompt"], lang) for r in rows]
-        depths = [pp.brace_depth(r["prompt"], lang) for r in rows]
+        depths = [0 if lang == "python" else pp.brace_depth(r["prompt"], lang) for r in rows]
 
         def done(i, text):
-            if any(s in text for s in pp.GLOBAL_STOPS):
-                return True
-            return pp._scan(text, lang, depth=depths[i], stop_at_zero=True)[0] <= 0
+            return pp.finished(text, lang, depths[i])
 
         gens = generate(model, tok, prompts, max_new_tokens=args.max_new_tokens,
                         temperature=args.temperature, num_return_sequences=args.n,
@@ -64,7 +64,7 @@ def main():
         jobs, meta = [], []
         for r, samples in zip(rows, gens):
             for g in samples:
-                body = pp.truncate_balanced(r["prompt"], g, lang)
+                body = pp.truncate(r["prompt"], g, lang)
                 jobs.append((humanevalx_program(r["prompt"], body, r["test"], lang), lang))
                 meta.append((r["task_id"], g, body))
         results = execute_many(jobs)

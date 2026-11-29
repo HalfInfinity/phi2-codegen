@@ -29,6 +29,8 @@ def humanevalx_program(prompt: str, completion: str, test: str, lang: str) -> st
         return f"{strict}{prompt}{completion}\n{test}\n"
     if lang == "java":
         return f"{prompt}{completion}\n{test}\n"
+    if lang == "python":  # test defines check() and ends with check(entry_point)
+        return f"{prompt}{completion}\n\n{test}\n"
     raise ValueError(lang)
 
 

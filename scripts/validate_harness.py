@@ -25,10 +25,11 @@ def check_humanevalx(lang):
     rows = humanevalx(lang)
     jobs = []
     for r in rows:
-        trunc = pp.truncate_balanced(r["prompt"], r["canonical_solution"] + "\nint junk_after(){}\n", lang)
+        junk = "\n\ndef junk_after():\n    pass\n" if lang == "python" else "\nint junk_after(){}\n"
+        trunc = pp.truncate(r["prompt"], r["canonical_solution"] + junk, lang)
         jobs += [(humanevalx_program(r["prompt"], r["canonical_solution"], r["test"], lang), lang),
                  (humanevalx_program(r["prompt"], trunc, r["test"], lang), lang),
-                 (humanevalx_program(r["prompt"], pp.truncate_balanced(r["prompt"], "", lang), r["test"], lang), lang)]
+                 (humanevalx_program(r["prompt"], pp.truncate(r["prompt"], "", lang), r["test"], lang), lang)]
     res = execute_many(jobs)
     raw, trunc, empty = res[0::3], res[1::3], res[2::3]
     fails = [(r["task_id"], a.status, b.status, (a.stderr or b.stderr)[-300:])
@@ -61,7 +62,7 @@ def check_mbpp(lang):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--langs", nargs="+", default=["cpp", "java", "js"])
+    ap.add_argument("--langs", nargs="+", default=["cpp", "java", "js", "python"])
     ap.add_argument("--skip-mbpp", action="store_true")
     args = ap.parse_args()
     report = {}
@@ -71,7 +72,7 @@ def main():
         print(lang, json.dumps(s))
         for f in fails[:8]:
             print("   FAIL", f)
-        if not args.skip_mbpp:
+        if not args.skip_mbpp and lang != "python":
             report[f"mbpp/{lang}"] = check_mbpp(lang)
             print(lang, "mbpp", json.dumps(report[f"mbpp/{lang}"]))
     os.makedirs("results", exist_ok=True)

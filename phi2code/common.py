@@ -9,8 +9,9 @@ from __future__ import annotations
 import torch
 
 BASE_MODEL = "microsoft/phi-2"
-LANGS = ("cpp", "java", "js")
-LANG_NAMES = {"cpp": "C++", "java": "Java", "js": "JavaScript"}
+LANGS = ("cpp", "java", "js")          # trained languages
+EVAL_LANGS = LANGS + ("python",)       # python = HumanEval (regression check, not trained)
+LANG_NAMES = {"cpp": "C++", "java": "Java", "js": "JavaScript", "python": "Python"}
 
 # Phi-2 linear layers (transformers' native PhiForCausalLM naming).
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "dense", "fc1", "fc2"]
@@ -37,7 +38,9 @@ def completion_prompt(code_prefix: str, lang: str) -> str:
 
 # ---------------------------------------------------------------- dtype / quant
 def compute_dtype() -> torch.dtype:
-    if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
+    if not torch.cuda.is_available():
+        return torch.float32  # CPU smoke tests only
+    if torch.cuda.is_bf16_supported():
         return torch.bfloat16
     return torch.float16
 
@@ -80,6 +83,9 @@ def load_tokenizer(name: str = BASE_MODEL):
 def load_model(name: str = BASE_MODEL, quantize: bool = True, for_training: bool = True):
     from transformers import AutoModelForCausalLM
 
+    if quantize and not torch.cuda.is_available():
+        print("WARNING: no CUDA - loading without 4-bit quantization (smoke-test mode)")
+        quantize = False
     kwargs = dict(torch_dtype=compute_dtype(), device_map={"": 0} if torch.cuda.is_available() else None)
     if quantize:
         kwargs["quantization_config"] = bnb_config()
