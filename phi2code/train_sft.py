@@ -18,7 +18,7 @@ import time
 
 import torch
 
-from phi2code.common import (BASE_MODEL, EXPECTED_TRAINABLE_R16, compute_dtype, load_model,
+from phi2code.common import (BASE_MODEL, EXPECTED_TRAINABLE_R16, compute_dtype, last_checkpoint, load_model,
                              load_tokenizer, lora_config, trainable_breakdown)
 
 
@@ -83,9 +83,9 @@ def main():
         packing=False,
         logging_steps=10,
         eval_strategy="steps" if args.max_steps < 0 else "no",
-        eval_steps=200,
+        eval_steps=100,
         save_strategy="steps",
-        save_steps=200,
+        save_steps=100,
         save_total_limit=2,
         report_to=args.report_to,
         seed=42,
@@ -96,7 +96,7 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=last_checkpoint(args.out))
     stats = {
         "mode": "lora_fp16" if args.no_quant else "qlora_nf4",
         "peak_vram_allocated_gb": (torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None),

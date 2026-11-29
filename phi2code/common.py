@@ -109,3 +109,17 @@ def trainable_breakdown(model) -> dict[str, int]:
             mod = next((x for x in parts if x in LORA_TARGETS), "other")
             c[mod] += p.numel()
     return dict(c)
+
+
+def last_checkpoint(out_dir: str):
+    """Newest `checkpoint-*` in out_dir (to resume after a Colab disconnect), else None."""
+    import os
+
+    from transformers.trainer_utils import get_last_checkpoint
+
+    if not os.path.isdir(out_dir):
+        return None
+    ckpt = get_last_checkpoint(out_dir)
+    if ckpt:
+        print(f"RESUMING from {ckpt}", flush=True)
+    return ckpt

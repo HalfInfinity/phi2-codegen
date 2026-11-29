@@ -16,7 +16,7 @@ import os
 
 import torch
 
-from phi2code.common import compute_dtype, load_model, load_tokenizer, lora_config
+from phi2code.common import compute_dtype, last_checkpoint, load_model, load_tokenizer, lora_config
 
 
 def main():
@@ -85,7 +85,7 @@ def main():
     )
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=last_checkpoint(args.out))
     stats = {"peak_vram_allocated_gb": (torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None),
              "steps": trainer.state.global_step, "train_pairs": len(ds["train"]),
              "final_eval": trainer.evaluate()}

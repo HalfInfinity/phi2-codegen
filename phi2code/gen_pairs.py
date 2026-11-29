@@ -52,6 +52,16 @@ def main():
     pairs, repairs, stats = [], [], Counter()
 
     for lang in args.langs:
+        cache = os.path.join(args.out, f"partial_{lang}.json")
+        if os.path.exists(cache):  # finished in an earlier (disconnected) session
+            with open(cache, encoding="utf-8") as f:
+                part = json.load(f)
+            pairs += part["pairs"]
+            repairs += part["repairs"]
+            stats.update(part["stats"])
+            print(lang, "loaded from", cache, flush=True)
+            continue
+        n_pairs, n_repairs = len(pairs), len(repairs)
         rows = multipl_e_mbpp(lang)[: args.limit]
         prompts = [completion_prompt(r["prompt"], lang) for r in rows]
         depths = [pp.brace_depth(r["prompt"], lang) for r in rows]
@@ -102,7 +112,10 @@ def main():
                         f"{rows[pi]['prompt']}{rejected}\nError output:\n{res.stderr.strip()[-800:]}\n"
                         f"Write the corrected code."),
                     "completion": rows[pi]["prompt"] + chosen, "lang": lang, "problem": rows[pi]["name"]})
-        print(lang, {k: v for k, v in stats.items() if k.startswith(lang)}, flush=True)
+        lang_stats = {k: v for k, v in stats.items() if k.startswith(lang)}
+        print(lang, lang_stats, flush=True)
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump({"pairs": pairs[n_pairs:], "repairs": repairs[n_repairs:], "stats": lang_stats}, f)
 
     stats["pairs"] = len(pairs)
     stats.update({f"pairs_rejected_{k}": v for k, v in Counter(p["rejected_status"] for p in pairs).items()})

@@ -45,8 +45,11 @@ not from coverage. `scripts/summarize_results.py` regenerates all tables from th
 
 ## Run order (Kaggle T4 / L4)
 
-Use `kaggle/stage1_sft.ipynb` then `kaggle/stage2_dpo_rag.ipynb` (one 12 h session each;
-regenerate with `scripts/make_kaggle_notebooks.py`). `scripts/smoke_test.sh` runs every stage on
+**Colab:** `colab/phi2_colab.ipynb` runs everything, saves to Google Drive, and is resumable:
+after a disconnect, *Run all* again. Finished steps are skipped, SFT/DPO resume from their
+last checkpoint, and pair generation resumes per language. **Kaggle:** `kaggle/stage1_sft.ipynb`
+then `kaggle/stage2_dpo_rag.ipynb` (one 12 h session each). Regenerate them with
+`scripts/make_colab_notebook.py` / `scripts/make_kaggle_notebooks.py`. `scripts/smoke_test.sh` runs every stage on
 CPU with a tiny model first. The underlying commands:
 
 ```bash
