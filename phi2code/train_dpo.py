@@ -31,6 +31,8 @@ def main():
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--rpo-alpha", type=float, default=None, help="add NLL on chosen if logps/chosen collapses")
     ap.add_argument("--report-to", default="wandb")
+    ap.add_argument("--optim", default="paged_adamw_8bit", help="adamw_torch for CPU smoke tests")
+    ap.add_argument("--max-steps", type=int, default=-1)
     args = ap.parse_args()
 
     from datasets import load_from_disk
@@ -50,13 +52,14 @@ def main():
         lr_scheduler_type="cosine",
         warmup_ratio=0.1,
         num_train_epochs=args.epochs,
+        max_steps=args.max_steps,
         per_device_train_batch_size=args.bs,
         per_device_eval_batch_size=args.bs,
         gradient_accumulation_steps=args.grad_accum,
         max_length=1024,
         max_prompt_length=512,
-        optim="paged_adamw_8bit",
-        fp16=not bf16,
+        optim=args.optim,
+        fp16=torch.cuda.is_available() and not bf16,
         bf16=bf16,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -80,9 +83,10 @@ def main():
         processing_class=tok,
         peft_config=lora_config(),
     )
-    torch.cuda.reset_peak_memory_stats()
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
     trainer.train()
-    stats = {"peak_vram_allocated_gb": torch.cuda.max_memory_allocated() / 1e9,
+    stats = {"peak_vram_allocated_gb": (torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None),
              "steps": trainer.state.global_step, "train_pairs": len(ds["train"]),
              "final_eval": trainer.evaluate()}
     print(json.dumps(stats, indent=2))

@@ -1,0 +1,45 @@
+{
+  "repo": "axios",
+  "files": 61,
+  "definitions": 161,
+  "budget_chars": 1500,
+  "fragmentation": {
+    "fixed": {
+      "functions": 154,
+      "functions_split_pct": 16.233766233766232,
+      "functions_that_fit": 149,
+      "fitting_functions_split_pct": 13.422818791946312,
+      "chunks": 131,
+      "chunk_ends_inside_function_pct": 19.84732824427481
+    },
+    "ast": {
+      "functions": 154,
+      "functions_split_pct": 3.2467532467532423,
+      "functions_that_fit": 149,
+      "fitting_functions_split_pct": 0.0,
+      "chunks": 189,
+      "chunk_ends_inside_function_pct": 5.291005291005291
+    }
+  },
+  "queries": 58,
+  "retrieval": {
+    "fixed": {
+      "queries": 58,
+      "recall@1_whole_function": 0.41379310344827586,
+      "recall@3_whole_function": 0.6206896551724138,
+      "recall@5_whole_function": 0.6379310344827587,
+      "recall@1_any_overlap": 0.5517241379310345,
+      "recall@3_any_overlap": 0.7758620689655172,
+      "recall@5_any_overlap": 0.7931034482758621
+    },
+    "ast": {
+      "queries": 58,
+      "recall@1_whole_function": 0.603448275862069,
+      "recall@3_whole_function": 0.6896551724137931,
+      "recall@5_whole_function": 0.7931034482758621,
+      "recall@1_any_overlap": 0.6551724137931034,
+      "recall@3_any_overlap": 0.7413793103448276,
+      "recall@5_any_overlap": 0.8448275862068966
+    }
+  }
+}

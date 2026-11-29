@@ -7,5 +7,8 @@ wandb/
 *.safetensors
 # keep results/*.json (small, they back the resume numbers); samples are large
 results/*_samples.jsonl
+!results/rag_*.json
 phi2-finetuning-interview-prep.md
 .venv/
+rag_repos/
+.venv-train/

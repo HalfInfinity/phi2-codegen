@@ -1,0 +1,45 @@
+{
+  "repo": "leveldb",
+  "files": 96,
+  "definitions": 812,
+  "budget_chars": 1500,
+  "fragmentation": {
+    "fixed": {
+      "functions": 693,
+      "functions_split_pct": 21.93362193362194,
+      "functions_that_fit": 661,
+      "fitting_functions_split_pct": 18.15431164901664,
+      "chunks": 429,
+      "chunk_ends_inside_function_pct": 39.39393939393939
+    },
+    "ast": {
+      "functions": 693,
+      "functions_split_pct": 4.761904761904767,
+      "functions_that_fit": 661,
+      "fitting_functions_split_pct": 0.1512859304084735,
+      "chunks": 769,
+      "chunk_ends_inside_function_pct": 8.192457737321197
+    }
+  },
+  "queries": 53,
+  "retrieval": {
+    "fixed": {
+      "queries": 53,
+      "recall@1_whole_function": 0.22641509433962265,
+      "recall@3_whole_function": 0.3018867924528302,
+      "recall@5_whole_function": 0.32075471698113206,
+      "recall@1_any_overlap": 0.33962264150943394,
+      "recall@3_any_overlap": 0.4528301886792453,
+      "recall@5_any_overlap": 0.4716981132075472
+    },
+    "ast": {
+      "queries": 53,
+      "recall@1_whole_function": 0.3018867924528302,
+      "recall@3_whole_function": 0.5094339622641509,
+      "recall@5_whole_function": 0.6226415094339622,
+      "recall@1_any_overlap": 0.33962264150943394,
+      "recall@3_any_overlap": 0.5660377358490566,
+      "recall@5_any_overlap": 0.6981132075471698
+    }
+  }
+}

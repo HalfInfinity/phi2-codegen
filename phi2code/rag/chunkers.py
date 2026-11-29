@@ -178,16 +178,30 @@ def _split_lines(src: bytes, start: int, end: int, budget: int, path: str, lang:
         if buf and sum(map(len, buf)) + len(line) + len(prefix) > budget:
             text = b"".join(buf).decode("utf-8", "replace")
             if text.strip():
-                chunks.append(Chunk(prefix + text, path, _line_of(src, buf_start),
-                                    _line_of(src, pos - 1), kind, symbol, lang, {"prefix": prefix}))
+                a, b = _content_lines(src, buf_start, pos)
+                chunks.append(Chunk(prefix + text, path, a, b, kind, symbol, lang, {"prefix": prefix}))
             buf, buf_start = [], pos
         buf.append(line)
         pos += len(line)
     text = b"".join(buf).decode("utf-8", "replace")
     if text.strip():
-        chunks.append(Chunk(prefix + text, path, _line_of(src, buf_start),
-                            _line_of(src, max(buf_start, end - 1)), kind, symbol, lang, {"prefix": prefix}))
+        a, b = _content_lines(src, buf_start, end)
+        chunks.append(Chunk(prefix + text, path, a, b, kind, symbol, lang, {"prefix": prefix}))
     return chunks
+
+
+def _content_lines(src: bytes, a: int, b: int) -> tuple[int, int]:
+    """Line span of the non-whitespace content in src[a:b].
+
+    Gap pieces between definitions start on the previous definition's last line (after its
+    `}`) and end on the next one's first line (its indentation); counting those lines would
+    make a chunk look like it overlaps/cuts a function it doesn't contain.
+    """
+    while a < b and src[a] in b" \t\r\n":
+        a += 1
+    while b > a and src[b - 1] in b" \t\r\n":
+        b -= 1
+    return _line_of(src, a), _line_of(src, max(a, b - 1))
 
 
 def fixed_chunks(src: bytes, lang: str, path: str, budget: int = 1500) -> list[Chunk]:
@@ -226,7 +240,8 @@ def ast_chunks(src: bytes, lang: str, path: str, budget: int = 1500, min_chars: 
         name = _first_name(d, src) or "<anon>"
         qual = f"{parent}::{name}" if parent else name
         text = src[span.start_byte:span.end_byte].decode("utf-8", "replace")
-        if len(text) + len(prefix) <= budget:
+        # the header prefix is short context metadata: a definition that fits stays whole
+        if len(text) <= budget:
             out.append(Chunk(prefix + text, path, span.start_point[0] + 1, span.end_point[0] + 1,
                              kind, qual, lang, {"prefix": prefix}))
             return
@@ -283,8 +298,10 @@ def _merge_small(chunks: list[Chunk], budget: int, min_chars: int) -> list[Chunk
 
 
 # ---------------------------------------------------------------- repo walking
-def iter_repo(root: str, langs: set[str] | None = None):
-    """Yield (relative_path, lang, source_bytes)."""
+def iter_repo(root: str, langs: set[str] | None = None, exclude: list[str] | None = None):
+    """Yield (relative_path, lang, source_bytes). `exclude` = fnmatch globs on the relative path."""
+    from fnmatch import fnmatch
+
     for d, dirs, files in os.walk(root):
         dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not x.startswith("."))
         for f in sorted(files):
@@ -292,10 +309,13 @@ def iter_repo(root: str, langs: set[str] | None = None):
             if lang is None or (langs and lang not in langs):
                 continue
             full = os.path.join(d, f)
+            rel = os.path.relpath(full, root).replace("\\", "/")
+            if exclude and any(fnmatch(rel, g) for g in exclude):
+                continue
             if os.path.getsize(full) > 1_000_000:  # generated / minified
                 continue
             with open(full, "rb") as fh:
-                yield os.path.relpath(full, root).replace("\\", "/"), lang, fh.read()
+                yield rel, lang, fh.read()
 
 
 def chunk_repo(root: str, method: str, budget: int = 1500, langs=None):

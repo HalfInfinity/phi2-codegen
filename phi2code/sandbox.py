@@ -39,8 +39,26 @@ def _limits():  # pragma: no cover - linux only
     os.setsid()
 
 
+_NODE_ENV: dict | None = None
+
+
+def _node_env() -> dict:
+    """Let `require('js-md5')` (HumanEval-X JavaScript/162) find globally installed modules."""
+    global _NODE_ENV
+    if _NODE_ENV is None:
+        env = dict(os.environ)
+        if "NODE_PATH" not in env and shutil.which("npm"):
+            try:
+                root = subprocess.run("npm root -g", shell=True, capture_output=True, text=True, timeout=30)
+                env["NODE_PATH"] = root.stdout.strip()
+            except Exception:
+                pass
+        _NODE_ENV = env
+    return _NODE_ENV
+
+
 def _run(cmd: list[str], cwd: str, timeout: int, limit: bool) -> subprocess.CompletedProcess | None:
-    kwargs = {}
+    kwargs = {"env": _node_env()} if cmd and cmd[0] == "node" else {}
     if limit and sys.platform.startswith("linux"):
         kwargs["preexec_fn"] = _limits
     try:

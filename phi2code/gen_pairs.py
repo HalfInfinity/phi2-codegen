@@ -118,9 +118,15 @@ def main():
     held = set(names[: max(1, len(names) // 20)])
     ds = {"train": [p for p in pairs if p["problem"] not in held],
           "test": [p for p in pairs if p["problem"] in held]}
-    from datasets import DatasetDict
+    from datasets import DatasetDict, Features, Value
 
-    DatasetDict({k: Dataset.from_list(v) for k, v in ds.items()}).save_to_disk(os.path.join(args.out, "dpo"))
+    if not pairs:
+        print("WARNING: no preference pairs (no problem had both a pass and a fail)")
+    feats = Features({k: Value("string") for k in
+                      ("prompt", "chosen", "rejected", "lang", "rejected_status", "problem")})
+    cols = lambda rows: {c: [r[c] for r in rows] for c in feats}  # noqa: E731 (works when empty)
+    DatasetDict({k: Dataset.from_dict(cols(v), features=feats) for k, v in ds.items()}).save_to_disk(
+        os.path.join(args.out, "dpo"))
 
 
 if __name__ == "__main__":

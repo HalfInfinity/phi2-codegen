@@ -30,14 +30,24 @@ pass@1, greedy decoding. Python is HumanEval, a regression check on a language w
 | LoRA, fp16 base | – |
 | QLoRA, NF4 base | – |
 
-| RAG (repo: –, same 1500-char budget) | Fixed-size | AST (Tree-sitter) |
-|---|---|---|
-| Functions that fit but are split | – | – |
-| Chunk ends inside a function | – | – |
-| Recall@5 (whole function retrieved) | – | – |
-| Hallucinated-call rate (no RAG: –) | – | – |
+RAG, fixed-size → AST (Tree-sitter) chunks, same 1500-char budget, `bge-small-en-v1.5`,
+library sources only (pinned in `scripts/fetch_rag_repos.sh`). Queries = doc comments, blanked
+from the index.
+
+| Repo (files, queries) | Functions that fit but are split | Chunk ends inside a function | Recall@5, whole function | Hallucinated-call rate (no RAG / fixed / AST) |
+|---|---|---|---|---|
+| gson, Java (83, 382) | 16.4% → **0.0%** | 36.3% → 8.2% | 0.390 → **0.552** | – / – / – |
+| leveldb, C++ (96, 53) | 18.2% → **0.2%** | 39.4% → 8.2% | 0.321 → **0.623** | – / – / – |
+| axios, JS (61, 58) | 13.4% → **0.0%** | 19.8% → 5.3% | 0.638 → **0.793** | – / – / – |
+
+AST produces ~2× more (smaller) chunks, so its top-5 covers *less* code; the recall gain is
+not from coverage. `scripts/summarize_results.py` regenerates all tables from the result files.
 
 ## Run order (Kaggle T4 / L4)
+
+Use `kaggle/stage1_sft.ipynb` then `kaggle/stage2_dpo_rag.ipynb` (one 12 h session each;
+regenerate with `scripts/make_kaggle_notebooks.py`). `scripts/smoke_test.sh` runs every stage on
+CPU with a tiny model first. The underlying commands:
 
 ```bash
 bash scripts/setup_kaggle.sh

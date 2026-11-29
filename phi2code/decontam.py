@@ -1,15 +1,21 @@
-"""Keep HumanEval-X out of training data.
+"""Keep HumanEval / HumanEval-X out of training data.
 
-An example is dropped if it shares any whitespace-token 10-gram with a HumanEval-X
-prompt/solution (any language) or mentions a distinctive HumanEval function name
-(e.g. `has_close_elements`, `hasCloseElements`).
+An example is dropped if it shares any 13-word n-gram (words only, punctuation ignored -
+the GPT-3 decontamination convention) with a benchmark prompt/solution, or mentions a
+distinctive benchmark function name (e.g. `has_close_elements`, `hasCloseElements`).
+
+n-grams that occur in 2+ *different* benchmark problems are boilerplate
+(`#include ... using namespace std`, `import java.util.*; import java.lang.*; class Solution`)
+and are ignored: a first version that counted punctuation tokens and kept boilerplate
+flagged 23% of all C++ training examples.
 """
 from __future__ import annotations
 
 import re
+from collections import Counter
 
-N = 10
-_TOKEN = re.compile(r"\w+|[^\w\s]")
+N = 13
+_TOKEN = re.compile(r"[A-Za-z0-9_]+")
 _FN = {
     "cpp": re.compile(r"^[\w:<>,\s\*&]+?\b(\w+)\s*\(", re.M),
     "java": re.compile(r"public\s+[\w<>\[\],\s]+?\b(\w+)\s*\(", re.M),
@@ -35,14 +41,18 @@ def _distinctive(name: str) -> bool:
 class Decontaminator:
     def __init__(self, benchmark_rows: list[dict]):
         """benchmark_rows: dicts with `prompt`, `canonical_solution`, `declaration`, `lang`."""
-        self.grams: set[tuple[str, ...]] = set()
         self.names: set[str] = set()
+        problem_of: dict[tuple[str, ...], set[str]] = {}
         for row in benchmark_rows:
-            self.grams |= ngrams(row["prompt"] + "\n" + row.get("canonical_solution", ""))
+            pid = row.get("task_id", "").split("/")[-1]  # same problem across languages
+            for g in ngrams(row["prompt"] + "\n" + row.get("canonical_solution", "")):
+                problem_of.setdefault(g, set()).add(pid)
             m = _FN.get(row["lang"])
             for name in (m.findall(row.get("declaration", "")) if m else []):
                 if _distinctive(name):
                     self.names.add(name.lower())
+        self.grams = {g for g, pids in problem_of.items() if len(pids) == 1}
+        self.boilerplate = len(problem_of) - len(self.grams)
         self._name_re = re.compile(r"\b(" + "|".join(map(re.escape, sorted(self.names))) + r")\b", re.I) \
             if self.names else None
 

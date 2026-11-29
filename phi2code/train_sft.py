@@ -37,13 +37,15 @@ def main():
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--no-quant", action="store_true", help="LoRA on fp16 base (VRAM baseline)")
     ap.add_argument("--report-to", default="wandb")
+    ap.add_argument("--optim", default="paged_adamw_8bit", help="adamw_torch for CPU smoke tests")
     args = ap.parse_args()
 
     from datasets import load_from_disk
     from peft import get_peft_model
     from trl import SFTConfig, SFTTrainer
 
-    ds = load_from_disk(args.data).remove_columns(["lang"])
+    ds = load_from_disk(args.data)
+    ds = ds.remove_columns([c for c in ds["train"].column_names if c not in ("prompt", "completion")])
     tok = load_tokenizer(args.model)
     model = load_model(args.model, quantize=not args.no_quant, for_training=True)
     if args.no_quant:
@@ -55,7 +57,7 @@ def main():
     total = sum(breakdown.values())
     print("trainable by module:", breakdown, "total:", total)
     model.print_trainable_parameters()
-    if args.r == 16:
+    if args.r == 16 and args.model == BASE_MODEL:
         assert total == EXPECTED_TRAINABLE_R16, f"target_modules mismatch: {total} != {EXPECTED_TRAINABLE_R16}"
 
     bf16 = compute_dtype() == torch.bfloat16
@@ -71,8 +73,8 @@ def main():
         warmup_ratio=0.03,
         max_grad_norm=0.3,
         weight_decay=0.0,
-        optim="paged_adamw_8bit",
-        fp16=not bf16,
+        optim=args.optim,
+        fp16=torch.cuda.is_available() and not bf16,
         bf16=bf16,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -91,14 +93,15 @@ def main():
     trainer = SFTTrainer(model=model, args=cfg, train_dataset=ds["train"],
                          eval_dataset=ds["test"], processing_class=tok)
 
-    torch.cuda.reset_peak_memory_stats()
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
     trainer.train()
     stats = {
         "mode": "lora_fp16" if args.no_quant else "qlora_nf4",
-        "peak_vram_allocated_gb": torch.cuda.max_memory_allocated() / 1e9,
-        "peak_vram_reserved_gb": torch.cuda.max_memory_reserved() / 1e9,
-        "gpu": torch.cuda.get_device_name(0),
+        "peak_vram_allocated_gb": (torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None),
+        "peak_vram_reserved_gb": (torch.cuda.max_memory_reserved() / 1e9 if torch.cuda.is_available() else None),
+        "gpu": (torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"),
         "batch_size": args.bs, "grad_accum": args.grad_accum, "max_len": args.max_len,
         "steps": trainer.state.global_step, "seconds": time.time() - t0,
         "trainable_params": total,

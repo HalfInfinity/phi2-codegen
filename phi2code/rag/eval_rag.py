@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--embedder", default=DEFAULT_EMBEDDER)
     ap.add_argument("--queries", default=None)
+    ap.add_argument("--exclude", nargs="*", default=[], help="globs, e.g. '*_test.cc' 'benchmarks/*'")
     ap.add_argument("--min-query-words", type=int, default=4)
     ap.add_argument("--generate", action="store_true")
     ap.add_argument("--model", default="microsoft/phi-2")
@@ -80,7 +81,7 @@ def main():
     name = args.name or os.path.basename(os.path.abspath(args.repo))
     random.seed(args.seed)
 
-    sources = list(iter_repo(args.repo))
+    sources = list(iter_repo(args.repo, exclude=args.exclude))
     defs = [d for rel, lang, src in sources for d in definitions(src, lang, rel)]
     src_of = {rel: (lang, src) for rel, lang, src in sources}
     report = {"repo": name, "files": len(sources), "definitions": len(defs), "budget_chars": args.budget}

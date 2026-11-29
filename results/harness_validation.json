@@ -1,38 +1,8 @@
 {
-  "humanevalx/cpp": {
-    "problems": 164,
-    "canonical_raw_pass": 161,
-    "canonical_truncated_pass": 161,
-    "empty_body_pass (want 0)": 1,
-    "empty_body_status": {
-      "timeout": 2,
-      "failed": 158,
-      "compile_error": 3,
-      "passed": 1
-    }
-  },
-  "humanevalx/java": {
-    "problems": 164,
-    "canonical_raw_pass": 164,
-    "canonical_truncated_pass": 164,
-    "empty_body_pass (want 0)": 0,
-    "empty_body_status": {
-      "compile_error": 164
-    }
-  },
   "humanevalx/js": {
     "problems": 164,
     "canonical_raw_pass": 163,
     "canonical_truncated_pass": 163,
-    "empty_body_pass (want 0)": 0,
-    "empty_body_status": {
-      "failed": 164
-    }
-  },
-  "humanevalx/python": {
-    "problems": 164,
-    "canonical_raw_pass": 164,
-    "canonical_truncated_pass": 164,
     "empty_body_pass (want 0)": 0,
     "empty_body_status": {
       "failed": 164

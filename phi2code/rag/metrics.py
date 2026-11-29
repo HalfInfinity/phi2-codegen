@@ -91,8 +91,13 @@ def doc_comment(src_lines: list[str], d: Definition) -> tuple[str, int, int]:
 
 
 def clean_comment(text: str) -> str:
-    text = re.sub(r"^\s*(/\*\*?|\*/|\*|//+|#)", " ", text, flags=re.M)
-    text = re.sub(r"@\w+\s+\w*", " ", text)  # drop javadoc tags
+    text = re.sub(r"\*/", " ", text)
+    text = re.sub(r"^\s*(/\*\*?|\*|//+|#)", " ", text, flags=re.M)
+    text = re.sub(r"\{@(?:code|link|linkplain|literal|value)\s+#?([^}]*)\}", r"\1", text)  # keep the word
+    text = re.sub(r"@(?:param|throws|exception)\s+(?:\{[^}]*\}\s*)?[\w.<>]+", " ", text)  # tag + its name
+    text = re.sub(r"@\w+", " ", text)  # @return, @since, ...
+    text = re.sub(r"\{[\w.|<>\[\]*]+\}", " ", text)  # JSDoc {type}
+    text = re.sub(r"</?\w+[^>]*>", " ", text)  # <p>, <code>, ...
     return re.sub(r"\s+", " ", text).strip()
 
 
