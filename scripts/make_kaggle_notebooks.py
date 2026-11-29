@@ -15,9 +15,7 @@ def run(cmd, cwd=None):
     print(f"[{(time.time() - t) / 60:.1f} min]", flush=True)
 '''
 
-CONFIG = r'''# ======== EDIT THIS ========
-REPO_URL = "https://github.com/<your-username>/<your-repo>.git"
-# ===========================
+CONFIG = r'''REPO_URL = "https://github.com/HalfInfinity/phi2-codegen.git"
 WORK = "/kaggle/working/phi2"
 os.environ["WANDB_MODE"] = "disabled"   # set to "online" + add a WANDB_API_KEY secret if you want W&B charts
 '''
@@ -45,7 +43,7 @@ def nb(cells):
 
 STAGE1 = nb([
     ("markdown", """# Stage 1 - SFT (QLoRA) + VRAM comparison + base/SFT evaluation
-Settings: **Accelerator = GPU T4 x2** (one is used), **Internet = On**. Edit `REPO_URL`, then
+Settings: **Accelerator = GPU T4 x2** (one is used), **Internet = On**. Then
 **Save Version -> Save & Run All (Commit)** so it runs in the background (~6-8 h).
 Outputs kept in `/kaggle/working/phi2/{runs,results,data}`: add this notebook's output as an input to Stage 2."""),
     ("code", HELPER + CONFIG),
@@ -70,7 +68,7 @@ Outputs kept in `/kaggle/working/phi2/{runs,results,data}`: add this notebook's 
 STAGE2 = nb([
     ("markdown", """# Stage 2 - execution-feedback DPO + final evaluation + RAG hallucination test
 Settings: **GPU T4**, **Internet = On**. **Add input -> Your Work -> Stage 1 notebook** (its output).
-Edit `REPO_URL` and `STAGE1` below, then **Save & Run All (Commit)** (~5-7 h)."""),
+Check the `STAGE1` path below, then **Save & Run All (Commit)** (~5-7 h)."""),
     ("code", HELPER + CONFIG + '\n# folder of Stage 1 output under /kaggle/input (check the right-hand "Input" panel)\n'
              'STAGE1 = "/kaggle/input/stage1-sft/phi2"\n'),
     ("code", SETUP + 'run(f"cp -r {STAGE1}/runs {STAGE1}/results {STAGE1}/data .")\nrun("ls runs results data")\n'),
